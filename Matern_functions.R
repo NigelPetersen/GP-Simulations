@@ -31,7 +31,10 @@ matern_kernel_matrix <- function(kappa, s, tau2, data){
   return(M)
 }
 
-marginal_likelihood <- function(kappa, tau2, sigma2, data, y, s){
+marginal_likelihood <- function(params, data, y, s){
+  kappa <- params[1] 
+  tau2 <- params[2]
+  sigma2 <- params[3]
   K <- matern_kernel_matrix(kappa, s, tau2, data) # changing params in the function
   marg_cov <- K + (sigma2) * diag(nrow(K))
   log_det <- as.numeric(determinant(marg_cov, logarithm = T)$modulus)
