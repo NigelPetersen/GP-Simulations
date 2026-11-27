@@ -2,7 +2,9 @@ library(MASS)
 library(dplyr)
 library(ggplot2)
 
-matern_kernel_evalutation <- function(kappa, s, tau2, x, y){
+s_global <- 2
+
+matern_kernel_evalutation <- function(kappa, s=s_global, tau2, x, y){
   nu <- s - 1/2
   #sigma2 <- gamma(nu)/(gamma(s)*(4*pi)^(d/2))
   arg <- kappa*abs(x-y)
@@ -18,12 +20,12 @@ matern_kernel_evalutation <- function(kappa, s, tau2, x, y){
   return(exp(log_val))
 }
 
-matern_kernel_matrix <- function(kappa, s, tau2, data){
+matern_kernel_matrix <- function(kappa, tau2, data){
   n <- length(data) # this needs to change for multivariate data
   M <- matrix(0, n, n)
   for(i in 1:n){
     for(j in 1:i){
-      M[i, j] <- matern_kernel_evalutation(kappa, s, tau2, data[i], data[j])
+      M[i, j] <- matern_kernel_evalutation(kappa, tau2, data[i], data[j])
       M[j, i] <- M[i, j]
     }
   }
@@ -35,7 +37,7 @@ marginal_likelihood <- function(params, data, y, s){
   kappa <- params[1] 
   tau2 <- params[2]
   sigma2 <- params[3]
-  K <- matern_kernel_matrix(kappa, s, tau2, data) # changing params in the function
+  K <- matern_kernel_matrix(kappa, tau2, data) # changing params in the function
   marg_cov <- K + (sigma2) * diag(nrow(K))
   log_det <- as.numeric(determinant(marg_cov, logarithm = T)$modulus)
   quad_form <- as.numeric(crossprod(y, solve(marg_cov, y)))
@@ -54,18 +56,26 @@ posterior_cov <- function(K, sigma2){
   return(K - K %*% X)
 }
 
-interpol_posterior_moments <- function(kappa, tau2, sigma2, s, y, K, data, new_x){
-  # creat k vector
-  k <- c()
-  for(i in 1:length(y)){
-    k <- c(k, matern_kernel_evalutation(kappa, s, tau2, new_x, data[i]))
+interpol_matrix <- function(kappa, tau2, sigma2, data, K, new_points){
+  return(5)
+}
+
+interpol_posterior_moments <- function(kappa, tau2, sigma2, s, y, K, data, new_locations){
+  # create_matrices
+  n < nrow(K)
+  m <- length(new_locations)
+  C_2star <- matern_kernel_matrix(kappa, tau2, new_locations)
+  C_star <- matrix(0, m, n)
+  for(i in 1:m){
+    for(j in 1:n){
+      C_star[i, j] <- matern_kernel_evalutation(kappa, tau2, new_locations[i],
+                                                new_locations[j])
+    }
   }
-  X_mean <- solve(K + sigma_sq*diag(nrow(K)), y)
-  mean <- t(k) %*% X_mean
-  X_var <- solve(K + sigma2*diag(nrow(K)), k)
-  var <- tau2 - t(k) %*% X_var
-  
-  return(mean, var)
+  X <- solve(sigma2*diag(n) + K, t(C_star))
+  mean <- t(X) %*% y
+  cov <- C_2star - t(X) %*% t(C_star)
+  return(list(mean = mean, cov = cov))
 }
 
 interpol_posterior_var <- function(kappa, tau2, sigma2, s, K, data, new_x){
@@ -78,4 +88,10 @@ interpol_posterior_var <- function(kappa, tau2, sigma2, s, K, data, new_x){
   return(tau2 - t(k)%*%X)
 }
 
+
+test_function <- function(x){
+  og <- x
+  dub <- 2*x
+  return(list(og = og, dub = dub))
+}
 
