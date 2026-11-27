@@ -4,7 +4,7 @@ library(ggplot2)
 
 s_global <- 2
 
-matern_kernel_evalutation <- function(kappa, s=s_global, tau2, x, y){
+matern_kernel_evalutation <- function(kappa, tau2, x, y, s=s_global){
   nu <- s - 1/2
   #sigma2 <- gamma(nu)/(gamma(s)*(4*pi)^(d/2))
   arg <- kappa*abs(x-y)
@@ -60,7 +60,10 @@ interpol_matrix <- function(kappa, tau2, sigma2, data, K, new_points){
   return(5)
 }
 
-interpol_posterior_moments <- function(kappa, tau2, sigma2, s, y, K, data, new_locations){
+interpol_posterior_moments <- function(params, y, K, data, new_locations){
+  kappa <- params[1]
+  tau2 <- params[2] 
+  sigma2 <- params[3]
   # create_matrices
   n < nrow(K)
   m <- length(new_locations)
