@@ -60,12 +60,12 @@ interpol_matrix <- function(kappa, tau2, sigma2, data, K, new_points){
   return(5)
 }
 
-interpol_posterior_moments <- function(params, y, K, data, new_locations){
+interpol_posterior_moments <- function(params, y, K, new_locations){
   kappa <- params[1]
   tau2 <- params[2] 
   sigma2 <- params[3]
   # create_matrices
-  n < nrow(K)
+  n <- nrow(K)
   m <- length(new_locations)
   C_2star <- matern_kernel_matrix(kappa, tau2, new_locations)
   C_star <- matrix(0, m, n)
