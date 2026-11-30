@@ -60,7 +60,7 @@ interpol_matrix <- function(kappa, tau2, sigma2, data, K, new_points){
   return(5)
 }
 
-interpol_posterior_moments <- function(params, y, K, new_locations){
+interpol_posterior_moments <- function(params, y, K, new_locations, data){
   kappa <- params[1]
   tau2 <- params[2] 
   sigma2 <- params[3]
@@ -72,7 +72,7 @@ interpol_posterior_moments <- function(params, y, K, new_locations){
   for(i in 1:m){
     for(j in 1:n){
       C_star[i, j] <- matern_kernel_evalutation(kappa, tau2, new_locations[i],
-                                                new_locations[j])
+                                                data[j])
     }
   }
   X <- solve(sigma2*diag(n) + K, t(C_star))
