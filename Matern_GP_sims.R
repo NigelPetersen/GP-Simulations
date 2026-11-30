@@ -4,7 +4,7 @@ set.seed(666)
 kappa_global <- 5
 sigma2_global <- 1
 tau2_global <- 2
-sample_size <- 200
+sample_size <- 400
 alpha <- 0.05
 m <- 100
 # new_locations <- runif(m, 0, 1)
@@ -77,12 +77,22 @@ custom_colors <- c("Latent GP" = "black", "Approximate Posterior" = "red",
                    "True Posterior" = "blue")
 
 ggplot() + 
+  geom_ribbon(data = interpol_plot_data, aes(x = x_new, ymin = lower_true, 
+      ymax = upper_true, fill = "True Posterior"), alpha = 0.2)+
+  geom_ribbon(data = interpol_plot_data, aes(x = x_new, ymin = lower_hat, 
+      ymax = upper_hat, fill = "Approximate Posterior"), alpha = 0.2)+
   geom_line(data = latent_data, aes(x = all_x, y = all_f, color = "Latent GP"), linewidth = 1) + 
   geom_point(data = train_data, aes(x = x_obs, y = y_obs), shape = 21) +
-  geom_errorbar(data = interpol_plot_data, aes(x = x_new, ymin = lower_true, ymax = upper_true, color = "True Posterior")) +
-  geom_point(data = interpol_plot_data, aes(x = x_new, y = t_predictions), color = "blue") + 
-  geom_errorbar(data = interpol_plot_data, aes(x = x_new, ymin = lower_hat, ymax = upper_hat, color = "Approximate Posterior")) + 
-  geom_point(data = interpol_plot_data, aes(x = x_new, y = a_predictions), color = "red")+
+  # geom_errorbar(data = interpol_plot_data, aes(x = x_new, ymin = lower_true, 
+  #     ymax = upper_true, color = "True Posterior"), width = 0.005) +
+  # geom_errorbar(data = interpol_plot_data, aes(x = x_new, ymin = lower_hat, 
+  #     ymax = upper_hat, color = "Approximate Posterior")) + 
+  geom_point(data = interpol_plot_data, aes(x = x_new, y = t_predictions, color = "True Posterior")) +
+  geom_point(data = interpol_plot_data, aes(x = x_new, y = a_predictions, color = "Approximate Posterior"))+
+  # geom_line(data = interpol_plot_data, aes(x = x_new, y = a_predictions, 
+  #     color = "Approximate Posterior"), linetype = "dashed", linewidth = 1) + 
+  # geom_line(data = interpol_plot_data, aes(x = x_new, y = t_predictions, 
+  #     color = "True Posterior"), linetype = "dashed", linewidth = 1) + 
   theme_bw() + labs(x = "s", y = "f(s)",
                     title = bquote(
                       n == .(sample_size) * "," ~
@@ -96,43 +106,43 @@ ggplot() +
                         hat(tau)^2 == .(round(tau2_hat, 3)) * "," ~
                         c == .(1/rcond(K_hat + sigma2_hat*diag(nrow(K_hat))))
                     )) +
-  theme(plot.title = element_text(hjust = 0.5)) + 
-  scale_color_manual(name = "Curve", values = custom_colors) + 
+  theme(plot.title = element_text(hjust = 0.5)) +
+  scale_color_manual(name = "Curve", values = custom_colors) +
   scale_fill_manual(name = "Confidence Interval",  values = custom_colors)
+
+
   
 
 
-+ 
-  scale_fill_manual(name = "Confidence Interval",  values = custom_colors) 
 
 
 
 
 
-interpol_plot_data |> ggplot() + geom_ribbon(aes(x = x_new, ymin = lower_hat, ymax = upper_hat,
-                                        fill = "Approximate Posterior"), alpha = 0.2) +
-  geom_ribbon(aes(x = x_new, ymin = lower_true, ymax = upper_true, fill = "True Posterior"), alpha = 0.2) + 
-  geom_point(aes(x = x_obs, y = y_obs), shape = 21) + 
-  geom_point(aes(x = x_new, y = y_new)) +
-  geom_line(aes(x = all_x, y = all_f, color = "Latent GP"), linewidth = 1) +
-  geom_line(aes(x = x_new, y = a_predictions, color = "Approximate Posterior"), linetype = "dashed", linewidth = 1) +
-  geom_line(aes(x = x_new, y = t_predictions, color = "True Posterior"), linetype = "dashed", linewidth = 1) +
-  theme_bw() + labs(x = "s", y = "f(s)",
-                    title = bquote(
-                      n == .(sample_size) * "," ~
-                        m == .(m) * "," ~
-                        s == .(s_global) * "," ~
-                        kappa == .(kappa_global) * "," ~
-                        hat(kappa) == .(round(kappa_hat, 3)) * "," ~
-                        sigma^2 == .(sigma2_global) * "," ~
-                        hat(sigma)^2 == .(round(sigma2_hat, 3)) * "," ~
-                        tau^2 == .(tau2_global) * "," ~
-                        hat(tau)^2 == .(round(tau2_hat, 3)) * "," ~
-                        c == .(1/rcond(K_hat + sigma2_hat*diag(nrow(K_hat))))
-                    )) +
-  theme(plot.title = element_text(hjust = 0.5)) + 
-  scale_color_manual(name = "Curve", values = custom_colors) + 
-  scale_fill_manual(name = "Confidence Interval",  values = custom_colors) 
+# interpol_plot_data |> ggplot() + geom_ribbon(aes(x = x_new, ymin = lower_hat, ymax = upper_hat,
+#                                         fill = "Approximate Posterior"), alpha = 0.2) +
+#   geom_ribbon(aes(x = x_new, ymin = lower_true, ymax = upper_true, fill = "True Posterior"), alpha = 0.2) + 
+#   geom_point(aes(x = x_new, y = y_new), shape = 21) + 
+#   geom_point(aes(x = x_new, y = y_new)) +
+#   geom_line(aes(x = all_x, y = all_f, color = "Latent GP"), linewidth = 1) +
+#   geom_line(aes(x = x_new, y = a_predictions, color = "Approximate Posterior"), linetype = "dashed", linewidth = 1) +
+#   geom_line(aes(x = x_new, y = t_predictions, color = "True Posterior"), linetype = "dashed", linewidth = 1) +
+#   theme_bw() + labs(x = "s", y = "f(s)",
+#                     title = bquote(
+#                       n == .(sample_size) * "," ~
+#                         m == .(m) * "," ~
+#                         s == .(s_global) * "," ~
+#                         kappa == .(kappa_global) * "," ~
+#                         hat(kappa) == .(round(kappa_hat, 3)) * "," ~
+#                         sigma^2 == .(sigma2_global) * "," ~
+#                         hat(sigma)^2 == .(round(sigma2_hat, 3)) * "," ~
+#                         tau^2 == .(tau2_global) * "," ~
+#                         hat(tau)^2 == .(round(tau2_hat, 3)) * "," ~
+#                         c == .(1/rcond(K_hat + sigma2_hat*diag(nrow(K_hat))))
+#                     )) +
+#   theme(plot.title = element_text(hjust = 0.5)) + 
+#   scale_color_manual(name = "Curve", values = custom_colors) + 
+#   scale_fill_manual(name = "Confidence Interval",  values = custom_colors) 
                                  
 
 
