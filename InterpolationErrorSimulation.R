@@ -14,6 +14,19 @@ q_alpha <- qnorm(1-alpha/2, lower.tail = T)
 params_true <- c(kappa_global, tau2_global, sigma2_global)
 N <- sample_sizes[length(sample_sizes)]
 
+mean_errors <- c()
+var_errors <- c()
+var_ratio <- c()
+std_mean_error <- c()
+PI_error <- c()
+sizes <- c()
+
+sigma2_error <- c()
+tau2_error <- c()
+kappa_error <- c()
+ergodic_error <- c()
+
+
 # generating full true data
 
 full_grid <- c(seq(0,1,length.out = N+m))
@@ -93,6 +106,10 @@ for(sample_size in sample_sizes){
     geom_point(data = train_data, aes(x = x_obs, y = y_obs), shape = 21) +
     geom_point(data = interpol_plot_data, aes(x = x_new, y = t_predictions, color = "True Posterior")) +
     geom_point(data = interpol_plot_data, aes(x = x_new, y = a_predictions, color = "Approximate Posterior"))+
+    geom_line(data = interpol_plot_data, aes(x = x_new, y = a_predictions,
+        color = "Approximate Posterior"), linetype = "dashed", linewidth = 0.7) +
+    geom_line(data = interpol_plot_data, aes(x = x_new, y = t_predictions,
+        color = "True Posterior"), linetype = "dashed", linewidth = 0.7) +
     theme_bw() + labs(x = "s", y = "f(s)",
                       title = bquote(
                         n == .(sample_size) * "," ~
@@ -112,6 +129,47 @@ for(sample_size in sample_sizes){
     print(plot)
   
   # computing errors of interest
+  sizes <- c(sizes, c(rep(sample_size, m)))
+  
+  new_mean_error <- abs(posterior_mean_true- posterior_mean_hat)
+  mean_errors <- c(mean_errors, new_mean_error)
+  print(paste("length of mean_errors is", length(mean_errors)))
+  
+  new_var_error <- abs(diag(posterior_cov_true) - diag(posterior_cov_hat))
+  var_errors <- c(var_errors, new_var_error)
+  print(paste("length of var_errors is", length(var_errors)))
+  
+  new_var_ratio <- diag(posterior_cov_true)/diag(posterior_cov_hat)
+  var_ratio <- c(var_ratio, new_var_ratio)
+  print(paste("length of var_ratio is", length(var_ratio)))
+  
+  new_std_mean_error <- abs(posterior_mean_true - posterior_mean_hat)/sqrt(diag(posterior_cov_hat))
+  std_mean_error <- c(std_mean_error, new_std_mean_error)
+  print(paste("length of std_mean_error is", length(std_mean_error)))
+  
+  new_PI_error <- pnorm((c(rep(q_alpha, m)) - new_std_mean_error)/sqrt(new_var_ratio)) - 
+                    pnorm((c(rep(-q_alpha, m)) - new_std_mean_error)/sqrt(new_var_ratio))
+  PI_error <- c(PI_error, new_PI_error)
+  print(paste("length of PI_error is", length(PI_error)))
+  
+  # (not of size m)
+  sigma2_error <- c(sigma2_error, sigma2_hat)
+  tau2_error <- c(tau2_error, tau2_hat)
+  kappa_error <- c(kappa_error, kappa_hat)
+  ergodic_error <- c(ergodic_error, ergodic_param(tau2_hat, kappa_hat, s_global))
+  
 }
 
+interpol_error_df <- data.frame(mean_error = mean_errors, var_error = var_errors,
+  var_ratio = var_ratio, std_mean_error = std_mean_error,
+  PI_error = PI_error, sample_size = sizes,
+  point = c(rep(new_locations, length(sample_sizes))))
 
+param_error_df <- data.frame(sigma2_hat = sigma2_error, 
+  sigma2 = c(rep(sigma2_global, length(sample_sizes))),
+  tau2_hat = tau2_error, tau2 = c(rep(tau2_global, length(sample_sizes))),
+  kappa_hat = kappa_error, kappa = c(rep(kappa_global, length(sample_sizes))),
+  ergodic_param_hat = ergodic_error, sample_size = sample_sizes,
+  ergodic_param = c(rep(ergodic_param(tau2_global, kappa_global, s_global), length(sample_sizes))))
+
+param_error_df 
