@@ -7,16 +7,20 @@ sigma2_global <- 1
 tau2_global <- 2
 sample_size <- 200
 alpha <- 0.05
+m <- 40
+new_locations <- runif(m, 0, 1)
 q_alpha <- qnorm(1-alpha/2, lower.tail = T)
+params_true <- c(kappa_global, tau2_global, sigma2_global)
 
 
 # generating data from the model
 grid <- c(seq(0, 1, length.out = sample_size))
-K_true <- matern_kernel_matrix(kappa_global, s_global, signal_variance, grid)
+K_true <- matern_kernel_matrix(kappa_global, tau2_global, grid)
 E_gauss <- eigen(K_true)
 L_gauss <- with(E_gauss, vectors %*% sqrt(diag(round(values, 12))))
 Z <- L_gauss %*% rnorm(sample_size)
 y_obs <- rnorm(sample_size, Z, sqrt(noise_variance))
+
 
 # computing MLEs of parameters
 
@@ -25,21 +29,63 @@ opt <- optim(par = c(1, 1, 1), fn = marginal_likelihood, data = grid, y = y_obs,
 
 kappa_hat <- opt$par[1]
 sigma2_hat <- opt$par[2]
+
 tau2_hat <- opt$par[3]
 params_hat <- opt$par[1:3]
 
 # make predictions at new locations
 
-m <- 40
-new_locations <- runif(m, 0, 1)
+interpol_moments_true <- interpol_posterior_moments(params_true, y_obs, K_true, new_locations)
+posterior_mean_true <- interpol_moments_true$mean
+posterior_cov_true <- interpol_moments_true$cov
 
+K_hat <- matern_kernel_matrix(kappa_hat, s_global, tau2_hat, grid)
+interpol_moments_hat <- interpol_posterior_moments(params_hat, y_obs, K_hat, new_locations)
+posterior_mean_hat <- interpol_moments_hat$mean
+posterior_cov_hat <- interpol_moments_hat$cov
 
+# construct PIs for predictions
 
+PI_upper_true <- posterior_mean_true + q_alpha * sqrt(posterior_cov_true)
+PI_lower_true <- posterior_mean_true - q_alpha * sqrt(posterior_cov_true)
 
+PI_upper_hat <- posterior_mean_hat + q_alpha * sqrt(posterior_cov_hat)
+PI_lower_hat <- posterior_mean_hat - q_alpha * sqrt(posterior_cov_hat)
 
+# plot everything
 
+interpol_plot_Data <- data.frame(x_obs = grid, f = Z, y_obs = y_obs,
+    a_predictions = posterior_mean_hat, t_predictions = posterior_mean_true,
+    lower_hat = PI_lower_hat, upper_hat = PI_upper_hat, 
+    lower_true = PI_lower_true, upper_true = PI_upper_true,
+    interpol_points = new_locations)
 
+custom_colors <- c("Latent GP" = "black", "Approximate Posterior" = "blue", 
+                   "True Posterior" = "red")
 
+interpol_plot_data |> ggplot() + geom_ribbon(aes(x = x_obs, ymin = lower, ymax = upper,
+                                        fill = "Approximate Posterior"), alpha = 0.2) +
+  geom_ribbon(aes(x = x_obs, ymin = lower_true, ymax = upper_true, fill = "True Posterior"), alpha = 0.2) + 
+  geom_point(aes(x = x_obs, y = y_obs), shape = 21) + 
+  geom_line(aes(x = x_obs, y = f, color = "Latent GP"), linewidth = 1) +
+  geom_line(aes(x = x_obs, y = a_predictions, color = "Approximate Posterior"), linetype = "dashed", linewidth = 1) +
+  geom_line(aes(x = x_obs, y = t_predictions, color = "True Posterior"), linetype = "dashed", linewidth = 1) +
+  theme_bw() + labs(x = "s", y = "f(s)",
+                    title = bquote(
+                      n == .(sample_size) * "," ~
+                        s == .(s_global) * "," ~
+                        kappa == .(kappa_global) * "," ~
+                        hat(kappa) == .(round(kappa_hat, 3)) * "," ~
+                        sigma^2 == .(noise_variance) * "," ~
+                        hat(sigma)^2 == .(round(sigma2_hat, 3)) * "," ~
+                        tau^2 == .(signal_variance) * "," ~
+                        hat(tau)^2 == .(round(tau2_hat, 3)) * "," ~
+                        c == .(1/rcond(K_hat + sigma2_hat*diag(nrow(K_hat))))
+                    )) +
+  theme(plot.title = element_text(hjust = 0.5)) + 
+  scale_color_manual(name = "Curve", values = custom_colors) + 
+  scale_fill_manual(name = "Confidence Interval",  values = custom_colors) 
+                                 
 
 
 
