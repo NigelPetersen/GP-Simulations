@@ -4,7 +4,7 @@ set.seed(666)
 kappa_global <- 5
 sigma2_global <- 1
 tau2_global <- 2
-sample_size <- 400
+sample_size <- 1200
 alpha <- 0.05
 m <- 100
 # new_locations <- runif(m, 0, 1)
@@ -111,12 +111,19 @@ ggplot() +
   scale_fill_manual(name = "Confidence Interval",  values = custom_colors)
 
 
-  
+mean_errors <- abs(posterior_mean_true - posterior_mean_hat)
+var_errors <- abs(diag(posterior_cov_true) - diag(posterior_cov_hat))
+var_ratio <- diag(posterior_cov_true)/diag(posterior_cov_hat)
+std_mean_errors <- mean_errors/sqrt(diag(posterior_cov_hat))
+
+error_df <- data.frame(mean_errors = mean_errors, var_errors = var_errors,
+                       var_ratio = var_ratio, std_mean_errors = std_mean_errors)
+error_df
 
 
 
-
-
+blah <- data.frame(mean_errors = 1, var_errors = 2, var_ratio = 3, std_mean_errors = 4)
+rbind(error_df, blah)
 
 
 # interpol_plot_data |> ggplot() + geom_ribbon(aes(x = x_new, ymin = lower_hat, ymax = upper_hat,
