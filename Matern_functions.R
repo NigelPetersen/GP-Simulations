@@ -44,22 +44,6 @@ marginal_likelihood <- function(params, data, y, s){
   return(log_det + quad_form)
 }
 
-posterior_mean <- function(y, K, sigma2){
-  n <- length(y)
-  x <- solve(K + sigma2*diag(n), y)
-  return(K %*% x)
-}
-
-posterior_cov <- function(K, sigma2){
-  n <- nrow(K)
-  X <- solve(K + sigma2*diag(n), K)
-  return(K - K %*% X)
-}
-
-interpol_matrix <- function(kappa, tau2, sigma2, data, K, new_points){
-  return(5)
-}
-
 interpol_posterior_moments <- function(params, y, K, new_locations, data){
   kappa <- params[1]
   tau2 <- params[2] 
@@ -92,9 +76,9 @@ interpol_posterior_var <- function(kappa, tau2, sigma2, s, K, data, new_x){
 }
 
 
-test_function <- function(x){
-  og <- x
-  dub <- 2*x
-  return(list(og = og, dub = dub))
+ergodic_param <- function(tau2, kappa, s){
+  nu <- s - 1/2
+  term2 <- kappa^(2*nu)
+  return(tau2*term2)
 }
 
