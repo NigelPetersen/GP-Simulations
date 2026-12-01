@@ -7,7 +7,7 @@ set.seed(666)
 kappa_global <- 8
 sigma2_global <- 0.5
 tau2_global <- 2
-sample_sizes <- c(seq(100, 1200, 100))
+sample_sizes <- c(seq(100, 1200,100))
 alpha <- 0.05
 m <- 50
 q_alpha <- qnorm(1-alpha/2, lower.tail = T)
