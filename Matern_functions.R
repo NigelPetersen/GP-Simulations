@@ -2,7 +2,7 @@ library(MASS)
 library(dplyr)
 library(ggplot2)
 
-s_global <- 2
+s_global <- 1
 
 matern_kernel_evalutation <- function(kappa, tau2, x, y, s=s_global){
   nu <- s - 1/2
