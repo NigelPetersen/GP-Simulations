@@ -4,10 +4,10 @@ set.seed(666)
 
 # Global params
 
-kappa_global <- 5
-sigma2_global <- 1
+kappa_global <- 8
+sigma2_global <- 0.5
 tau2_global <- 2
-sample_sizes <- c(100, 200, 300, 400, 500)
+sample_sizes <- c(seq(100, 1200, 100))
 alpha <- 0.05
 m <- 50
 q_alpha <- qnorm(1-alpha/2, lower.tail = T)
@@ -173,3 +173,8 @@ param_error_df <- data.frame(sigma2_hat = sigma2_error,
   ergodic_param = c(rep(ergodic_param(tau2_global, kappa_global, s_global), length(sample_sizes))))
 
 param_error_df 
+
+
+
+
+
