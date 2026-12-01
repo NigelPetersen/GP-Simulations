@@ -45,6 +45,13 @@ marginal_likelihood <- function(params, data, y, s){
   return(log_det + quad_form)
 }
 
+train_posterior_moments <- function(sigma2, y, K, data){
+  X <- solve(sigma2*diag(nrow(K))+K, t(K))
+  mean <- t(X)%*%y
+  cov <- K - t(X)%*%K
+  return(list(mean = mean, cov = cov))
+}
+
 interpol_posterior_moments <- function(params, y, K, new_locations, data){
   kappa <- params[1]
   tau2 <- params[2] 
@@ -66,15 +73,7 @@ interpol_posterior_moments <- function(params, y, K, new_locations, data){
   return(list(mean = mean, cov = cov))
 }
 
-interpol_posterior_var <- function(kappa, tau2, sigma2, s, K, data, new_x){
-  # creat k vector
-  k <- c()
-  for(i in 1:nrow(K)){
-    k <- c(k, matern_kernel_evalutation(kappa, s, tau2, new_x, data[i]))
-  }
-  X <- solve(K + sigma2*diag(nrow(K)), k)
-  return(tau2 - t(k)%*%X)
-}
+
 
 
 ergodic_param <- function(tau2, kappa, s){

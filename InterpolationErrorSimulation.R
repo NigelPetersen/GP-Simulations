@@ -8,7 +8,7 @@ set.seed(666)
 kappa_global <- 8
 sigma2_global <- 0.5
 tau2_global <- 2
-sample_sizes <- c(seq(100, 1200,100))
+sample_sizes <- c(50, 100, 200)
 alpha <- 0.05
 m <- 50
 q_alpha <- qnorm(1-alpha/2, lower.tail = T)
@@ -42,33 +42,51 @@ Z <- L_gauss %*% rnorm(N+m)
 Y <- rnorm(N+m, Z, sqrt(sigma2_global))
 
 # obtaining quantities of interest for each sub-sample size
-prev_sample_size <- 0
-prev_ind <- c()
+candidate_ind <- setdiff(seq_along(full_grid), ind)
+prev_ind <- integer(0)
 for(sample_size in sample_sizes){
   print(paste("sample_size is", sample_size))
   # generate subsample
-  new_ind_size <- sample_size - prev_sample_size
-  available_ind <- setdiff(c(seq(1, length(global_grid))), prev_ind)
+  new_ind_size <- sample_size - length(prev_ind)
+  available_ind <- setdiff(candidate_ind, prev_ind)
   new_ind <- sample(available_ind, new_ind_size)
   sample_ind <- c(prev_ind, new_ind)
-  grid <- global_grid[sample_ind]
+  grid <- full_grid[sample_ind]
   
   #constructing data
-  y <- Y[c(sample_ind, ind)]
   y_obs <- Y[sample_ind]
   K_true <- K_true_full[sample_ind, sample_ind]
   
   # update sample indices
-  prev_sample_size <- sample_size
-  prev_id <- sample_ind
+  prev_ind <- sample_ind
   
   # compute parameter estimates
   opt <- optim(par = c(1, 1, 1), fn = marginal_likelihood, data = grid, y = y_obs, 
-               s = s_global, method = "L-BFGS-B", lower = c(1e-06, 1e-06))
+               s = s_global, method = "L-BFGS-B", lower = rep(1e-06, 3),
+               upper = rep(Inf, 3))
   kappa_hat <- opt$par[1]
   tau2_hat <- opt$par[2]
   sigma2_hat <- opt$par[3]
   params_hat <- opt$par[1:3]
+  
+  #make predictions at observed locations
+  
+  train_moments_true <- train_posterior_moments(sigma2_global, y_obs, K_true, grid)
+  train_mean_true <- train_moments_true$mean
+  train_cov_true <- train_moments_true$cov
+  
+  K_hat <- matern_kernel_matrix(kappa_hat, tau2_hat, grid)
+  train_moments_hat <- train_posterior_moments(sigma2_hat, y_obs, K_hat, grid)
+  train_mean_hat <- train_moments_hat$mean
+  train_cov_hat <- train_moments_hat$cov
+  
+  # construct CIs 
+  
+  CI_upper_true <- train_mean_true + q_alpha * sqrt(diag(train_cov_true))
+  CI_lower_true <- train_mean_true - q_alpha * sqrt(diag(train_cov_true))
+  
+  CI_upper_hat <- train_mean_hat + q_alpha * sqrt(diag(train_cov_hat))
+  CI_lower_hat <- train_mean_hat - q_alpha * sqrt(diag(train_cov_hat))
   
   # make predictions at new locations
   interpol_moments_true <- interpol_posterior_moments(params_true, y_obs, K_true, new_locations, grid)
@@ -94,24 +112,32 @@ for(sample_size in sample_sizes){
         lower_hat = PI_lower_hat, upper_hat = PI_upper_hat, 
         lower_true = PI_lower_true, upper_true = PI_upper_true)
   
+  joint_data <- data.frame(all_x = c(new_locations, grid),
+        all_t_predictions = c(posterior_mean_true, train_mean_true),
+        all_a_predictions = c(posterior_mean_hat, train_mean_hat),
+        all_lower_true = c(PI_lower_true, CI_lower_true),
+        all_upper_true = c(PI_upper_true, CI_upper_true),
+        all_lower_hat = c(PI_lower_hat, CI_lower_hat),
+        all_upper_hat = c(PI_upper_hat, CI_upper_hat))
+  joint_data <- joint_data |> arrange(all_x) 
+  
   # producing plots
   
   custom_colors <- c("Latent GP" = "black", "Approximate Posterior" = "red", 
                      "True Posterior" = "blue")
-  
   plot <- ggplot() + 
-    geom_ribbon(data = interpol_plot_data, aes(x = x_new, ymin = lower_true, 
-                                               ymax = upper_true, fill = "True Posterior"), alpha = 0.2)+
-    geom_ribbon(data = interpol_plot_data, aes(x = x_new, ymin = lower_hat, 
-                                               ymax = upper_hat, fill = "Approximate Posterior"), alpha = 0.2)+
+    geom_ribbon(data = joint_data, aes(x = all_x, ymin = all_lower_true, 
+                                               ymax = all_upper_true, fill = "True Posterior"), alpha = 0.2)+
+    geom_ribbon(data = joint_data, aes(x = all_x, ymin = all_lower_hat, 
+                                               ymax = all_upper_hat, fill = "Approximate Posterior"), alpha = 0.2)+
     geom_line(data = latent_data, aes(x = all_x, y = all_f, color = "Latent GP"), linewidth = 1) + 
     geom_point(data = train_data, aes(x = x_obs, y = y_obs), shape = 21) +
-    geom_point(data = interpol_plot_data, aes(x = x_new, y = t_predictions, color = "True Posterior")) +
-    geom_point(data = interpol_plot_data, aes(x = x_new, y = a_predictions, color = "Approximate Posterior"))+
-    geom_line(data = interpol_plot_data, aes(x = x_new, y = a_predictions,
-        color = "Approximate Posterior"), linetype = "dashed", linewidth = 0.7) +
-    geom_line(data = interpol_plot_data, aes(x = x_new, y = t_predictions,
-        color = "True Posterior"), linetype = "dashed", linewidth = 0.7) +
+    geom_point(data = joint_data, aes(x = all_x, y = all_t_predictions, color = "True Posterior")) +
+    geom_point(data = joint_data, aes(x = all_x, y = all_a_predictions, color = "Approximate Posterior"))+
+    geom_line(data = joint_data, aes(x = all_x, y = all_a_predictions,
+                                             color = "Approximate Posterior"), linetype = "dashed", linewidth = 0.7) +
+    geom_line(data = joint_data, aes(x = all_x, y = all_t_predictions,
+                                             color = "True Posterior"), linetype = "dashed", linewidth = 0.7) +
     theme_bw() + labs(x = "s", y = "f(s)",
                       title = bquote(
                         n == .(sample_size) * "," ~
@@ -128,8 +154,40 @@ for(sample_size in sample_sizes){
     theme(plot.title = element_text(hjust = 0.5)) +
     scale_color_manual(name = "Curve", values = custom_colors) +
     scale_fill_manual(name = "Confidence Interval",  values = custom_colors)
-    print(plot)
-    plots <- c(plots, plot)
+  print(plot)
+  plots <- c(plots, plot)
+  
+  # plot <- ggplot() + 
+  #   geom_ribbon(data = interpol_plot_data, aes(x = x_new, ymin = lower_true, 
+  #                                              ymax = upper_true, fill = "True Posterior"), alpha = 0.2)+
+  #   geom_ribbon(data = interpol_plot_data, aes(x = x_new, ymin = lower_hat, 
+  #                                              ymax = upper_hat, fill = "Approximate Posterior"), alpha = 0.2)+
+  #   geom_line(data = latent_data, aes(x = all_x, y = all_f, color = "Latent GP"), linewidth = 1) + 
+  #   geom_point(data = train_data, aes(x = x_obs, y = y_obs), shape = 21) +
+  #   geom_point(data = interpol_plot_data, aes(x = x_new, y = t_predictions, color = "True Posterior")) +
+  #   geom_point(data = interpol_plot_data, aes(x = x_new, y = a_predictions, color = "Approximate Posterior"))+
+  #   geom_line(data = interpol_plot_data, aes(x = x_new, y = a_predictions,
+  #       color = "Approximate Posterior"), linetype = "dashed", linewidth = 0.7) +
+  #   geom_line(data = interpol_plot_data, aes(x = x_new, y = t_predictions,
+  #       color = "True Posterior"), linetype = "dashed", linewidth = 0.7) +
+  #   theme_bw() + labs(x = "s", y = "f(s)",
+  #                     title = bquote(
+  #                       n == .(sample_size) * "," ~
+  #                         m == .(m) * "," ~
+  #                         s == .(s_global) * "," ~
+  #                         kappa == .(kappa_global) * "," ~
+  #                         hat(kappa) == .(round(kappa_hat, 3)) * "," ~
+  #                         sigma^2 == .(sigma2_global) * "," ~
+  #                         hat(sigma)^2 == .(round(sigma2_hat, 3)) * "," ~
+  #                         tau^2 == .(tau2_global) * "," ~
+  #                         hat(tau)^2 == .(round(tau2_hat, 3)) * "," ~
+  #                         c == .(1/rcond(K_hat + sigma2_hat*diag(nrow(K_hat))))
+  #                     )) +
+  #   theme(plot.title = element_text(hjust = 0.5)) +
+  #   scale_color_manual(name = "Curve", values = custom_colors) +
+  #   scale_fill_manual(name = "Confidence Interval",  values = custom_colors)
+  #   print(plot)
+  #   plots <- c(plots, plot)
   
   # computing errors of interest
   sizes <- c(sizes, c(rep(sample_size, m)))
@@ -175,8 +233,7 @@ param_error_df <- data.frame(sigma2_hat = sigma2_error,
   ergodic_param_hat = ergodic_error, sample_size = sample_sizes,
   ergodic_param = c(rep(ergodic_param(tau2_global, kappa_global, s_global), length(sample_sizes))))
 
-param_error_df 
-wrap_plots(plots[c(1,2,4,8,10, 12)], ncol = 2) + plot_layout(guides= "collect")
+wrapped_plots <- wrap_plots(plots, ncol = 2) + plot_layout(guides= "collect")
 
 write.csv(interpol_error_df, 
   file.path(output_directory, "interpol_data_Matern(2,8,2,,0.5).csv"),
@@ -184,7 +241,8 @@ write.csv(interpol_error_df,
 write.csv(param_error_df, 
           file.path(output_directory, "param_Matern(2,8,2,,0.5).csv"),
           row.names = F)
-ggsave(file.path(output_directory, "interpol_plot_Matern(2,8,2,,0.5).png"),
+ggsave(filename = file.path(output_directory, "interpol_plot_Matern(2,8,2,,0.5).png"),
+       plot = wrapped_plots,
        width = 8, height = 6)
 
 
