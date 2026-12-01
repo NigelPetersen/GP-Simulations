@@ -1,6 +1,7 @@
 library(MASS)
 library(dplyr)
 library(ggplot2)
+library(patchwork)
 
 s_global <- 2
 

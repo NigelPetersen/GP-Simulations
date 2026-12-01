@@ -1,4 +1,5 @@
 source("~//Github/GP-Simulations/Matern_functions.R")
+output_directory <- "C:/Users/nepeters/Documents/GitHub/GP-Simulations"
 
 set.seed(666)
 
@@ -25,6 +26,7 @@ sigma2_error <- c()
 tau2_error <- c()
 kappa_error <- c()
 ergodic_error <- c()
+plots <- c()
 
 
 # generating full true data
@@ -127,6 +129,7 @@ for(sample_size in sample_sizes){
     scale_color_manual(name = "Curve", values = custom_colors) +
     scale_fill_manual(name = "Confidence Interval",  values = custom_colors)
     print(plot)
+    plots <- c(plots, plot)
   
   # computing errors of interest
   sizes <- c(sizes, c(rep(sample_size, m)))
@@ -173,8 +176,16 @@ param_error_df <- data.frame(sigma2_hat = sigma2_error,
   ergodic_param = c(rep(ergodic_param(tau2_global, kappa_global, s_global), length(sample_sizes))))
 
 param_error_df 
+wrap_plots(plots[c(1,2,4,8,10, 12)], ncol = 2) + plot_layout(guides= "collect")
 
-
+write.csv(interpol_error_df, 
+  file.path(output_directory, "interpol_data_Matern(2,8,2,,0.5).csv"),
+  row.names = F)
+write.csv(param_error_df, 
+          file.path(output_directory, "param_Matern(2,8,2,,0.5).csv"),
+          row.names = F)
+ggsave(file.path(output_directory, "interpol_plot_Matern(2,8,2,,0.5).png"),
+       width = 8, height = 6)
 
 
 
