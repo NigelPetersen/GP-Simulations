@@ -238,6 +238,73 @@ param_error_df <- data.frame(sigma2_hat = sigma2_error,
 
 wrapped_plots <- wrap_plots(plots, ncol = 2) + plot_layout(guides= "collect")
 
+
+# plotting the errors
+
+interpol_error_df |> group_by(sample_size) |>
+  summarise(max_error = max(mean_error)) |> ggplot() + 
+  geom_line(aes(x = sample_size, y = max_error)) + 
+  geom_point(aes(x = sample_size, y = max_error)) + 
+  theme_bw() + 
+  labs(x = "sample size", y = "absolute mean error",
+       title = "Absolute Mean Error Decay") + 
+  theme(plot.title = element_text(hjust = 0.5))
+
+interpol_error_df |> group_by(sample_size) |>
+  summarise(max_error = max(var_error)) |> ggplot() + 
+  geom_line(aes(x = sample_size, y = max_error)) + 
+  geom_point(aes(x = sample_size, y = max_error)) + 
+  theme_bw() + 
+  labs(x = "sample size", y = "absolute variance error",
+       title = "Absolute Variance Error Decay") + 
+  theme(plot.title = element_text(hjust = 0.5))
+
+# weird
+interpol_error_df |> mutate(sum_err_1 = sqrt(var_ratio) - 1) |>
+  group_by(sample_size) |> summarise(max_error = max(sum_err_1)) |>
+  ggplot() + 
+    geom_line(aes(x = sample_size, y = max_error)) + 
+    geom_point(aes(x = sample_size, y = max_error)) + 
+    theme_bw() + 
+    labs(x = "sample size", y = "Relative variance error",
+         title = "Relative Variance Error Decay") + 
+    theme(plot.title = element_text(hjust = 0.5))
+
+interpol_error_df |> group_by(sample_size) |>
+  summarise(max_error = max(std_mean_error)) |> ggplot() + 
+  geom_line(aes(x = sample_size, y = max_error)) + 
+  geom_point(aes(x = sample_size, y = max_error)) + 
+  theme_bw() + 
+  labs(x = "sample size", y = "standardized mean error",
+       title = "Standardized Mean Error Decay") + 
+  theme(plot.title = element_text(hjust = 0.5))
+
+# weird
+interpol_error_df |> mutate(coverage_dist = abs(PI_error - (1-alpha))) |>
+  group_by(sample_size) |>
+  summarise(max_error = min(coverage_dist)) |> ggplot() + 
+    geom_line(aes(x = sample_size, y = max_error)) + 
+    geom_point(aes(x = sample_size, y = max_error)) + 
+    theme_bw() + 
+    labs(x = "sample size", y = "coverage error",
+         title = "Coverage Error Decay") + 
+    theme(plot.title = element_text(hjust = 0.5))
+    
+interpol_error_df |> 
+  mutate(sum_err = (sqrt(var_ratio) - 1)^2 + std_mean_error^2 ) |>
+  group_by(sample_size) |> summarise(max_error = max(sum_err)) |>
+  ggplot() + 
+  geom_line(aes(x = sample_size, y = max_error)) + 
+  geom_point(aes(x = sample_size, y = max_error)) + 
+  theme_bw() + 
+  labs(x = "sample size", y = "PI lower bound error",
+       title = "Prediction Interval Lower Bound Error Decay") + 
+  theme(plot.title = element_text(hjust = 0.5))
+
+
+
+############################### EXPORTING ######################################
+
 write.csv(interpol_error_df, 
   file.path(output_directory, "interpol_data_Matern(2,8,2,,0.5).csv"),
   row.names = F)
