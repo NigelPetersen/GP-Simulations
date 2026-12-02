@@ -5,9 +5,9 @@ set.seed(666)
 
 # Global params
 
-kappa_global <- 5
+kappa_global <- 10
 sigma2_global <- 0.5
-tau2_global <- 7
+tau2_global <- 1
 sample_sizes <- c(50, 100, 200, 400, 800, 1600)
 alpha <- 0.05
 m <- 50
