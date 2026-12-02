@@ -8,7 +8,7 @@ set.seed(666)
 kappa_global <- 8
 sigma2_global <- 0.5
 tau2_global <- 2
-sample_sizes <- c(50, 100, 200)
+sample_sizes <- c(50, 100, 200, 400, 800, 1600)
 alpha <- 0.05
 m <- 50
 q_alpha <- qnorm(1-alpha/2, lower.tail = T)
@@ -106,7 +106,8 @@ for(sample_size in sample_sizes){
   PI_lower_hat <- posterior_mean_hat - q_alpha * sqrt(diag(posterior_cov_hat))
   
   # constructing data frames for plots
-  train_data <- data.frame(x_obs = grid, y_obs = y_obs)
+  train_data <- data.frame(x_obs = grid, y_obs = y_obs, a_predictions = train_mean_hat,
+                           t_predictions = train_mean_true)
   latent_data <- data.frame(all_x = full_grid, all_f = Z)
   interpol_plot_data <- data.frame(x_new = new_locations, a_predictions = posterior_mean_hat, t_predictions = posterior_mean_true,
         lower_hat = PI_lower_hat, upper_hat = PI_upper_hat, 
@@ -132,8 +133,10 @@ for(sample_size in sample_sizes){
                                                ymax = all_upper_hat, fill = "Approximate Posterior"), alpha = 0.2)+
     geom_line(data = latent_data, aes(x = all_x, y = all_f, color = "Latent GP"), linewidth = 1) + 
     geom_point(data = train_data, aes(x = x_obs, y = y_obs), shape = 21) +
-    geom_point(data = joint_data, aes(x = all_x, y = all_t_predictions, color = "True Posterior")) +
-    geom_point(data = joint_data, aes(x = all_x, y = all_a_predictions, color = "Approximate Posterior"))+
+    geom_point(data = interpol_plot_data, aes(x = x_new, y = t_predictions, color = "True Posterior")) +
+    geom_point(data = interpol_plot_data, aes(x = x_new, y = a_predictions, color = "Approximate Posterior"))+
+    geom_point(data = train_data, aes(x = x_obs, y = t_predictions, color = "True Posterior"), shape = 21) +
+    geom_point(data = train_data, aes(x = x_obs, y = a_predictions, color = "Approximate Posterior"), shape = 21)+
     geom_line(data = joint_data, aes(x = all_x, y = all_a_predictions,
                                              color = "Approximate Posterior"), linetype = "dashed", linewidth = 0.7) +
     geom_line(data = joint_data, aes(x = all_x, y = all_t_predictions,
@@ -244,6 +247,8 @@ write.csv(param_error_df,
 ggsave(filename = file.path(output_directory, "interpol_plot_Matern(2,8,2,,0.5).png"),
        plot = wrapped_plots,
        width = 8, height = 6)
+
+
 
 
 
