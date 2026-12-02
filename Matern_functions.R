@@ -45,6 +45,34 @@ marginal_likelihood <- function(params, data, y, s){
   return(log_det + quad_form)
 }
 
+posterior_moments <- function(params, sigma2, y, K, new_locations, data){
+  kappa <- params[1]
+  tau2 <- params[2] 
+  sigma2 <- params[3]
+  # create_matrices
+  n <- nrow(K)
+  m <- length(new_locations)
+  C_2star <- matern_kernel_matrix(kappa, tau2, new_locations)
+  C_star <- matrix(0, m, n)
+  for(i in 1:m){
+    for(j in 1:n){
+      C_star[i, j] <- matern_kernel_evalutation(kappa, tau2, new_locations[i],
+                                                data[j])
+    }
+  }
+  X <- solve(sigma2*diag(nrow(K)), diag(nrow(K)))
+  train_mean <- K %*% X %*% y
+  train_cov <- K - K %*% X %*% K
+  interpol_mean <- C_star %*% X %*% y
+  interpol_cov <- C_2star - C_star %*% X %*% t(C_star)
+  return(list(
+    train_mean = train_mean,
+    train_cov = train_cov,
+    interpol_mean = interpol_mean,
+    interpol_cov = interpol_cov
+  ))
+}
+
 train_posterior_moments <- function(sigma2, y, K, data){
   X <- solve(sigma2*diag(nrow(K))+K, t(K))
   mean <- t(X)%*%y
