@@ -3,7 +3,7 @@ library(dplyr)
 library(ggplot2)
 library(patchwork)
 
-s_global <- 3
+s_global <- 2
 
 matern_kernel_evalutation <- function(kappa, tau2, x, y, s=s_global){
   nu <- s - 1/2
@@ -33,6 +33,17 @@ matern_kernel_matrix <- function(kappa, tau2, data){
   
   return(M)
 }
+
+profiled_likelihood <- function(params, data, y, s){
+  tau2 <- params[1]
+  sigma2 <- params[2]
+  K <- matern_kernel_matrix(kappa_global, tau2, data) # changing params in the function
+  marg_cov <- K + (sigma2) * diag(nrow(K))
+  log_det <- as.numeric(determinant(marg_cov, logarithm = T)$modulus)
+  quad_form <- as.numeric(crossprod(y, solve(marg_cov, y)))
+  return(log_det + quad_form)
+}
+
 
 marginal_likelihood <- function(params, data, y, s){
   kappa <- params[1] 
