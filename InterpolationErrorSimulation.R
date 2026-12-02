@@ -5,9 +5,9 @@ set.seed(666)
 
 # Global params
 
-kappa_global <- 8
+kappa_global <- 5
 sigma2_global <- 0.5
-tau2_global <- 2
+tau2_global <- 7
 sample_sizes <- c(50, 100, 200, 400, 800, 1600)
 alpha <- 0.05
 m <- 50
@@ -74,17 +74,35 @@ for(sample_size in sample_sizes){
   train_moments_true <- train_posterior_moments(sigma2_global, y_obs, K_true, grid)
   train_mean_true <- train_moments_true$mean
   train_cov_true <- train_moments_true$cov
+
+  K_hat <- matern_kernel_matrix(kappa_hat, tau2_hat, grid)
+  train_moments_hat <- train_posterior_moments(sigma2_hat, y_obs, K_hat, grid)
+  train_mean_hat <- train_moments_hat$mean
+  train_cov_hat <- train_moments_hat$cov
+  
+  # moments_true <- posterior_moments(params_true, sigma2_global, y_obs, K_true, new_locations, grid)
+  # train_mean_true <- moments_true$train_mean
+  # train_cov_true <- moments_true$train_cov
+  # posterior_mean_true <- moments_true$interpol_mean
+  # posterior_cov_true <- moments_true$interpol_cov
+  # 
+  # K_hat <- matern_kernel_matrix(kappa_hat, tau2_hat, grid)
+  # moments_hat <- posterior_moments(params_hat, sigma2_hat, y_obs, K_hat, new_locations, grid)
+  # train_mean_hat <- moments_hat$train_mean
+  # train_cov_hat <- moments_hat$train_cov
+  # posterior_mean_hat <- moments_hat$interpol_mean
+  # posterior_cov_hat <- moments_hat$interpol_cov
   
   K_hat <- matern_kernel_matrix(kappa_hat, tau2_hat, grid)
   train_moments_hat <- train_posterior_moments(sigma2_hat, y_obs, K_hat, grid)
   train_mean_hat <- train_moments_hat$mean
   train_cov_hat <- train_moments_hat$cov
   
-  # construct CIs 
-  
+  # construct CIs
+
   CI_upper_true <- train_mean_true + q_alpha * sqrt(diag(train_cov_true))
   CI_lower_true <- train_mean_true - q_alpha * sqrt(diag(train_cov_true))
-  
+
   CI_upper_hat <- train_mean_hat + q_alpha * sqrt(diag(train_cov_hat))
   CI_lower_hat <- train_mean_hat - q_alpha * sqrt(diag(train_cov_hat))
   
@@ -92,7 +110,7 @@ for(sample_size in sample_sizes){
   interpol_moments_true <- interpol_posterior_moments(params_true, y_obs, K_true, new_locations, grid)
   posterior_mean_true <- interpol_moments_true$mean
   posterior_cov_true <- interpol_moments_true$cov
-  
+
   K_hat <- matern_kernel_matrix(kappa_hat, tau2_hat, grid)
   interpol_moments_hat <- interpol_posterior_moments(params_hat, y_obs, K_hat, new_locations, grid)
   posterior_mean_hat <- interpol_moments_hat$mean
@@ -301,6 +319,29 @@ interpol_error_df |>
        title = "Prediction Interval Lower Bound Error Decay") + 
   theme(plot.title = element_text(hjust = 0.5))
 
+
+interpol_error_df |> group_by(sample_size) |>
+  summarise(across(colnames(interpol_error_df)[c(1,2,3,4)], mean))
+
+# naively estimating the rate of decay
+get_log_ratios <- function(v){
+  if(length(v) <= 1){
+    return("v is not long enough")
+  }
+  
+  log_ratios <- c()
+  lim <- length(v) - 1
+  for(i in 1:lim){
+    log_ratios <- c(log_ratios, log2(v[i+1])/log2(v[i]) )
+  }
+  return(log_ratios)
+}
+
+max_mean_errors <- interpol_error_df |> group_by(sample_size) |> 
+  summarise(max_error = max(mean_error)) |> pull(max_error)
+get_log_ratios(max_mean_errors)
+
+lm(log(max_mean_errors)~log(sample_sizes))
 
 
 ############################### EXPORTING ######################################
