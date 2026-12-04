@@ -1,11 +1,14 @@
 library(MASS)
 library(dplyr)
+library(geoR)
 library(ggplot2)
+library(microbenchmark)
 library(patchwork)
 
 s_global <- 2
+nu_global <- s_global - 1/2
 
-matern_kernel_evalutation <- function(kappa, tau2, x, y, s=s_global){
+matern_kernel_evaluation <- function(kappa, tau2, x, y, s=s_global){
   nu <- s - 1/2
   #sigma2 <- gamma(nu)/(gamma(s)*(4*pi)^(d/2))
   arg <- kappa*abs(x-y)
@@ -21,19 +24,13 @@ matern_kernel_evalutation <- function(kappa, tau2, x, y, s=s_global){
   return(exp(log_val))
 }
 
-matern_kernel_matrix <- function(kappa, tau2, data){
-  n <- length(data) # this needs to change for multivariate data
-  M <- matrix(0, n, n)
-  for(i in 1:n){
-    for(j in 1:i){
-      M[i, j] <- matern_kernel_evalutation(kappa, tau2, data[i], data[j])
-      M[j, i] <- M[i, j]
-    }
-  }
-  
-  return(M)
+matern_kernel_matrix <- function(kappa, tau2, data, nu = nu_global){
+  dist_matrix <- as.matrix(dist(data))
+  M <- matern(dist_matrix, 1/kappa, nu_global)
+  return(tau2*M)
 }
 
+# requires computing the inverse
 profiled_likelihood <- function(params, data, y, s){
   tau2 <- params[1]
   sigma2 <- params[2]
@@ -44,7 +41,7 @@ profiled_likelihood <- function(params, data, y, s){
   return(log_det + quad_form)
 }
 
-
+# requires computing the inverse
 marginal_likelihood <- function(params, data, y, s){
   kappa <- params[1] 
   tau2 <- params[2]
@@ -56,6 +53,7 @@ marginal_likelihood <- function(params, data, y, s){
   return(log_det + quad_form)
 }
 
+# requires computing the inverse
 posterior_moments <- function(params, sigma2, y, K, new_locations, data){
   kappa <- params[1]
   tau2 <- params[2] 
@@ -67,7 +65,7 @@ posterior_moments <- function(params, sigma2, y, K, new_locations, data){
   C_star <- matrix(0, m, n)
   for(i in 1:m){
     for(j in 1:n){
-      C_star[i, j] <- matern_kernel_evalutation(kappa, tau2, new_locations[i],
+      C_star[i, j] <- matern_kernel_evaluation(kappa, tau2, new_locations[i],
                                                 data[j])
     }
   }
@@ -84,40 +82,15 @@ posterior_moments <- function(params, sigma2, y, K, new_locations, data){
   ))
 }
 
-train_posterior_moments <- function(sigma2, y, K, data){
-  X <- solve(sigma2*diag(nrow(K))+K, t(K))
-  mean <- t(X)%*%y
-  cov <- K - t(X)%*%K
-  return(list(mean = mean, cov = cov))
-}
-
-interpol_posterior_moments <- function(params, y, K, new_locations, data){
-  kappa <- params[1]
-  tau2 <- params[2] 
-  sigma2 <- params[3]
-  # create_matrices
-  n <- nrow(K)
-  m <- length(new_locations)
-  C_2star <- matern_kernel_matrix(kappa, tau2, new_locations)
-  C_star <- matrix(0, m, n)
-  for(i in 1:m){
-    for(j in 1:n){
-      C_star[i, j] <- matern_kernel_evalutation(kappa, tau2, new_locations[i],
-                                                data[j])
-    }
-  }
-  X <- solve(sigma2*diag(n) + K, t(C_star))
-  mean <- t(X) %*% y
-  cov <- C_2star - t(X) %*% t(C_star)
-  return(list(mean = mean, cov = cov))
-}
-
-
-
-
 ergodic_param <- function(tau2, kappa, s){
   nu <- s - 1/2
   term2 <- kappa^(2*nu)
   return(tau2*term2)
 }
+
+
+################################################################################
+
+
+
 
