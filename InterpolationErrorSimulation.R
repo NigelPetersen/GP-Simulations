@@ -341,6 +341,7 @@ max_mean_errors <- interpol_error_df |> group_by(sample_size) |>
   summarise(max_error = max(mean_error)) |> pull(max_error)
 get_log_ratios(max_mean_errors)
 
+# this should be more accurate to estimate the decay rate
 lm(log(max_mean_errors)~log(sample_sizes))
 
 
