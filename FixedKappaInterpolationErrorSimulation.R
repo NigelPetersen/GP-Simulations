@@ -42,7 +42,9 @@ Z <- L_gauss %*% rnorm(N+m)
 Y <- rnorm(N+m, Z, sqrt(sigma2_global))
 
 # obtaining quantities of interest for each sub-sample size
-
+candidate_ind <- setdiff(seq_along(full_grid), ind)
+prev_ind <- integer(0)
+prev_params <- c(1,1)
 for(sample_size in sample_sizes){
   print(paste("sample_size is", sample_size))
   # generate subsample
@@ -60,41 +62,41 @@ for(sample_size in sample_sizes){
   prev_ind <- sample_ind
   
   # compute parameter estimates
-  opt <- optim(par = c(1, 1), fn = profiled_likelihood, data = grid, y = y_obs, 
+  opt <- optim(par = prev_params, fn = profiled_likelihood, data = grid, y = y_obs, 
                s = s_global, method = "L-BFGS-B", lower = rep(1e-06, 2),
                upper = rep(Inf, 2))
   tau2_hat <- opt$par[1]
   sigma2_hat <- opt$par[2]
   params_hat <- c(kappa_global, opt$par[1:2])
+  prev_params <- params_hat # include warm start
   
-  #make predictions at observed locations
+  # make predictions 
   
-  train_moments_true <- train_posterior_moments(sigma2_global, y_obs, K_true, grid)
-  train_mean_true <- train_moments_true$mean
-  train_cov_true <- train_moments_true$cov
+  #USING UPDATED MOMENT FUNCTION
   
-  K_hat <- matern_kernel_matrix(kappa_global, tau2_hat, grid)
-  train_moments_hat <- train_posterior_moments(sigma2_hat, y_obs, K_hat, grid)
-  train_mean_hat <- train_moments_hat$mean
-  train_cov_hat <- train_moments_hat$cov
+  moments_true <- posterior_moments(params_true, sigma2_global, y_obs, K_true, new_locations, grid)
+  train_mean_true <- moments_true$train_mean
+  train_cov_true <- moments_true$train_cov
+  posterior_mean_true <- moments_true$interpol_mean
+  posterior_cov_true <- moments_true$interpol_cov
   
-  # moments_true <- posterior_moments(params_true, sigma2_global, y_obs, K_true, new_locations, grid)
-  # train_mean_true <- moments_true$train_mean
-  # train_cov_true <- moments_true$train_cov
-  # posterior_mean_true <- moments_true$interpol_mean
-  # posterior_cov_true <- moments_true$interpol_cov
+  K_hat <- matern_kernel_matrix(kappa_hat, tau2_hat, grid)
+  moments_hat <- posterior_moments(params_hat, sigma2_hat, y_obs, K_hat, new_locations, grid)
+  train_mean_hat <- moments_hat$train_mean
+  train_cov_hat <- moments_hat$train_cov
+  posterior_mean_hat <- moments_hat$interpol_mean
+  posterior_cov_hat <- moments_hat$interpol_cov
+  
+  # USING OLD FUNCTIONS
+  
+  # train_moments_true <- train_posterior_moments(sigma2_global, y_obs, K_true, grid)
+  # train_mean_true <- train_moments_true$mean
+  # train_cov_true <- train_moments_true$cov
   # 
   # K_hat <- matern_kernel_matrix(kappa_hat, tau2_hat, grid)
-  # moments_hat <- posterior_moments(params_hat, sigma2_hat, y_obs, K_hat, new_locations, grid)
-  # train_mean_hat <- moments_hat$train_mean
-  # train_cov_hat <- moments_hat$train_cov
-  # posterior_mean_hat <- moments_hat$interpol_mean
-  # posterior_cov_hat <- moments_hat$interpol_cov
-  
-  K_hat <- matern_kernel_matrix(kappa_global, tau2_hat, grid)
-  train_moments_hat <- train_posterior_moments(sigma2_hat, y_obs, K_hat, grid)
-  train_mean_hat <- train_moments_hat$mean
-  train_cov_hat <- train_moments_hat$cov
+  # train_moments_hat <- train_posterior_moments(sigma2_hat, y_obs, K_hat, grid)
+  # train_mean_hat <- train_moments_hat$mean
+  # train_cov_hat <- train_moments_hat$cov
   
   # construct CIs
   
