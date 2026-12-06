@@ -5,7 +5,7 @@ library(ggplot2)
 library(microbenchmark)
 library(patchwork)
 
-s_global <- 2
+s_global <- 3
 nu_global <- s_global - 1/2
 
 matern_kernel_matrix <- function(kappa, tau2, data1, data2=data1, nu = nu_global){
