@@ -71,7 +71,6 @@ for(b in seq_len(B)){
     tau2_hat <- opt$par[1]
     sigma2_hat <- opt$par[2]
     
-    # Update the warm start for this sample size
     if (opt$convergence == 0) {
       warm_starts[j, ] <- opt$par
     }
