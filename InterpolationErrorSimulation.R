@@ -44,6 +44,7 @@ Y <- rnorm(N+m, Z, sqrt(sigma2_global))
 # obtaining quantities of interest for each sub-sample size
 candidate_ind <- setdiff(seq_along(full_grid), ind)
 prev_ind <- integer(0)
+prev_params <- c(1,1,1)
 for(sample_size in sample_sizes){
   print(paste("sample_size is", sample_size))
   # generate subsample
@@ -60,14 +61,17 @@ for(sample_size in sample_sizes){
   # update sample indices
   prev_ind <- sample_ind
   
+  print(paste("prev params"), prev_params)
   # compute parameter estimates
-  opt <- optim(par = c(1,1,1), fn = marginal_likelihood, data = grid, y = y_obs, 
+  opt <- optim(par = prev_params, fn = marginal_likelihood, data = grid, y = y_obs, 
                s = s_global, method = "L-BFGS-B", lower = rep(1e-06, 3),
                upper = rep(Inf, 3))
   kappa_hat <- opt$par[1]
   tau2_hat <- opt$par[2]
   sigma2_hat <- opt$par[3]
   params_hat <- opt$par[1:3]
+  print(opt$counts)
+  prev_params <- params_hat
   
   # make predictions
   
@@ -160,24 +164,24 @@ for(sample_size in sample_sizes){
   
   new_mean_error <- abs(posterior_mean_true- posterior_mean_hat)
   mean_errors <- c(mean_errors, new_mean_error)
-  #print(paste("length of mean_errors is", length(mean_errors)))
+  print(paste("length of mean_errors is", length(mean_errors)))
   
   new_var_error <- abs(diag(posterior_cov_true) - diag(posterior_cov_hat))
   var_errors <- c(var_errors, new_var_error)
-  #print(paste("length of var_errors is", length(var_errors)))
+  print(paste("length of var_errors is", length(var_errors)))
   
   new_var_ratio <- diag(posterior_cov_true)/diag(posterior_cov_hat)
   var_ratio <- c(var_ratio, new_var_ratio)
-  #print(paste("length of var_ratio is", length(var_ratio)))
+  print(paste("length of var_ratio is", length(var_ratio)))
   
   new_std_mean_error <- abs(posterior_mean_true - posterior_mean_hat)/sqrt(diag(posterior_cov_hat))
   std_mean_error <- c(std_mean_error, new_std_mean_error)
-  #print(paste("length of std_mean_error is", length(std_mean_error)))
+  print(paste("length of std_mean_error is", length(std_mean_error)))
   
   new_PI_error <- pnorm((c(rep(q_alpha, m)) - new_std_mean_error)/sqrt(new_var_ratio)) - 
                     pnorm((c(rep(-q_alpha, m)) - new_std_mean_error)/sqrt(new_var_ratio))
   PI_error <- c(PI_error, new_PI_error)
-  #print(paste("length of PI_error is", length(PI_error)))
+  print(paste("length of PI_error is", length(PI_error)))
   
   # (not of size m)
   sigma2_error <- c(sigma2_error, sigma2_hat)
