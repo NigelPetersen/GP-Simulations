@@ -11,16 +11,16 @@ set.seed(666)
 
 # Global params
 
-kappa_global <- 8
+kappa_global <- 10
 sigma2_global <- 0.5
-tau2_global <- 2
+tau2_global <- 1
 sample_sizes <- c(seq(100,500,100))
 alpha <- 0.05
 m <- 50
 q_alpha <- qnorm(1-alpha/2, lower.tail = T)
 params_true <- c(kappa_global, tau2_global, sigma2_global)
 N <- sample_sizes[length(sample_sizes)]
-B <- 25
+B <- 500
 
 full_grid <- seq(0, 1, length.out = N + m)
 ind <- sample(seq_along(full_grid), m)
@@ -87,19 +87,17 @@ for(b in seq_len(B)){
     params_hat <- c(kappa_global,tau2_hat,sigma2_hat)
     
     # Exact posterior moments
-    moments_true <- interpol_posterior_moments(params_true, y_obs, K_true,
-      new_locations, grid)
+    moments_true <- posterior_moments(params_true, sigma2_globa,y_obs,K_true,new_locations, grid)
     
-    mean_true <- as.vector(moments_true$mean)
-    var_true <- diag(moments_true$cov)
+    mean_true <- as.vector(moments_true$interpol_mean)
+    var_true <- diag(moments_true$interpol_cov)
     
     # Approximate posterior moments
     K_hat <- matern_kernel_matrix(kappa_global,tau2_hat,grid)
-    moments_hat <- interpol_posterior_moments(params_hat, y_obs, K_hat,
-      new_locations, grid)
+    moments_hat <- posterior_moments(params_hat,sigma2_hat,y_obs,K_hat,new_locations, grid)
     
-    mean_hat <- as.vector(moments_hat$mean)
-    var_hat <- diag(moments_hat$cov)
+    mean_hat <- as.vector(moments_hat$interpol_mean)
+    var_hat <- diag(moments_hat$interpol_cov)
     
     results[[counter]] <- data.frame(replication = b, n = n, 
       location = new_locations, mean_true = mean_true, mean_hat = mean_hat,
@@ -118,7 +116,7 @@ for(b in seq_len(B)){
 results <- bind_rows(results)
 
 write.csv(results, 
-          file.path(output_directory, "MCResults_Matern(2,8,2,,0.5).csv"),
+          file.path(output_directory, "FullMCResults_Matern(1,10,3,,0.5).csv"),
           row.names = F)
 
 
@@ -130,3 +128,32 @@ ggplot(results, aes(x = mean_error)) +
     x = expression(hat(m)[n](s) - m[n](s)),
     y = "Count"
   )
+
+
+
+
+coverage_results <- results %>%
+  group_by(replication, n) %>%
+  summarise(
+    coverage = mean(covered_hat),
+    .groups = "drop"
+  )
+ggplot(coverage_results, aes(x = coverage)) +
+  geom_histogram(
+    binwidth = 0.05,
+    boundary = 0,
+    color = "black",
+    fill = "steelblue"
+  ) +
+  facet_wrap(~ n, scales = "fixed") +
+  geom_vline(
+    xintercept = 1 - alpha,
+    linetype = "dashed",
+    color = "red"
+  ) +
+  labs(
+    x = "Empirical coverage",
+    y = "Frequency",
+    title = "Distribution of empirical coverage across replications"
+  ) +
+  theme_bw()
