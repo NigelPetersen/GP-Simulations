@@ -131,28 +131,28 @@ ggplot(results, aes(x = mean_error)) +
 
 
 
-coverage_results <- results %>%
-  group_by(replication, n) %>%
-  summarise(
-    coverage = mean(covered_hat),
-    .groups = "drop"
-  )
-ggplot(coverage_results, aes(x = coverage)) +
-  geom_histogram(
-    binwidth = 0.05,
-    boundary = 0,
-    color = "black",
-    fill = "steelblue"
-  ) +
-  facet_wrap(~ n, scales = "fixed") +
-  geom_vline(
-    xintercept = 1 - alpha,
-    linetype = "dashed",
-    color = "red"
-  ) +
-  labs(
-    x = "Empirical coverage",
-    y = "Frequency",
-    title = "Distribution of empirical coverage across replications"
-  ) +
-  theme_bw()
+# coverage_results <- results %>%
+#   group_by(replication, n) %>%
+#   summarise(
+#     coverage = mean(covered_hat),
+#     .groups = "drop"
+#   )
+# ggplot(coverage_results, aes(x = coverage)) +
+#   geom_histogram(
+#     binwidth = 0.05,
+#     boundary = 0,
+#     color = "black",
+#     fill = "steelblue"
+#   ) +
+#   facet_wrap(~ n, scales = "fixed") +
+#   geom_vline(
+#     xintercept = 1 - alpha,
+#     linetype = "dashed",
+#     color = "red"
+#   ) +
+#   labs(
+#     x = "Empirical coverage",
+#     y = "Frequency",
+#     title = "Distribution of empirical coverage across replications"
+#   ) +
+#   theme_bw()
